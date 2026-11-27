@@ -1,0 +1,16 @@
+{
+  "method": "clip_vla",
+  "center_text": true,
+  "prototype_grounding": true,
+  "text_noise_std": 0.02,
+  "device": "cuda:0",
+  "epochs": 50,
+  "batch_size": 64,
+  "seed": 0,
+  "train_samples": 33152,
+  "val_samples": 3690,
+  "best_val_loss": 0.029829958855206597,
+  "final_train_loss": 0.02651891382195372,
+  "final_val_loss": 0.030944936130003167,
+  "best_checkpoint": "runs\\stage3_clip_vla_v3\\checkpoints\\best_ema.pt"
+}

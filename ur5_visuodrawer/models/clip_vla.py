@@ -22,6 +22,10 @@ HF_CACHE_DIR = PROJECT_ROOT / ".hf_cache"
 @dataclass
 class CLIPVLAConfig:
     clip_model_name: str = "openai/clip-vit-base-patch32"
+    center_text: bool = False
+    prototype_grounding: bool = False
+    prototype_temp: float = 35.0
+    use_cvae: bool = True
     proprio_dim: int = 14
     action_dim: int = 4
     chunk_size: int = 16
@@ -64,14 +68,21 @@ class CLIPVLAPolicy(nn.Module):
         self.vision = DualCameraEncoder(feat_dim=d, image_size=cfg.image_size)
         self.proprio_proj = nn.Sequential(nn.Linear(cfg.proprio_dim, d), nn.LayerNorm(d), nn.SiLU())
 
-        # Project 512-D normalized CLIP text embedding -> d_model + FiLM visual modulation
-        self.lang_proj = nn.Sequential(
-            nn.Linear(512, d),
-            nn.LayerNorm(d),
-            nn.SiLU(),
-            nn.Linear(d, d),
-            nn.LayerNorm(d),
-        )
+        # Project language representation -> d_model + FiLM visual modulation
+        # In prototype_grounding mode, CLIP maps arbitrary open-vocab text onto 3 zero-shot semantic anchor probabilities
+        # and computes a soft-weighted combination of 3 learned d_model concept embeddings (strong gradient, zero 512-D overfitting).
+        if cfg.prototype_grounding:
+            self.proto_embeds = nn.Parameter(torch.randn(3, d) * 0.5)
+            self.lang_proj = nn.Sequential(nn.LayerNorm(d), nn.Linear(d, d), nn.SiLU(), nn.Linear(d, d), nn.LayerNorm(d))
+        else:
+            self.proto_embeds = None
+            self.lang_proj = nn.Sequential(
+                nn.Linear(512, d),
+                nn.LayerNorm(d),
+                nn.SiLU(),
+                nn.Linear(d, d),
+                nn.LayerNorm(d),
+            )
         self.lang_to_film = nn.Linear(d, d * 4)
 
         # CVAE posterior encoder
@@ -126,14 +137,17 @@ class CLIPVLAPolicy(nn.Module):
         clip_text_emb: (B, 512) L2-normalized pretrained CLIP text embedding
         """
         b = proprio.shape[0]
-        if actions is not None:
+        if actions is not None and self.cfg.use_cvae:
             z, mu, logvar = self._encode_latent(proprio, actions)
         else:
             z = torch.zeros(b, self.cfg.latent_dim, device=proprio.device, dtype=proprio.dtype)
             mu = logvar = None
 
         f_front, f_wrist = self.vision(front_rgb, wrist_rgb)
-        lang_emb = self.lang_proj(clip_text_emb)
+        if self.proto_embeds is not None:
+            lang_emb = self.lang_proj(clip_text_emb @ self.proto_embeds)
+        else:
+            lang_emb = self.lang_proj(clip_text_emb)
 
         sf, bf, sw, bw = self.lang_to_film(lang_emb).chunk(4, dim=-1)
         f_front = f_front * (1.0 + sf) + bf
@@ -151,12 +165,16 @@ class CLIPVLAPolicy(nn.Module):
         pred_actions = self.action_head(dec_out)
 
         out: dict[str, torch.Tensor] = {"pred_actions": pred_actions}
-        if actions is not None and mu is not None and logvar is not None:
+        if actions is not None:
             l1_loss = F.l1_loss(pred_actions, actions)
-            kl_loss = -0.5 * torch.mean(1.0 + logvar - mu.pow(2) - logvar.exp())
             out["l1_loss"] = l1_loss
-            out["kl_loss"] = kl_loss
-            out["loss"] = l1_loss + self.cfg.kl_weight * kl_loss
+            if mu is not None and logvar is not None:
+                kl_loss = -0.5 * torch.mean(1.0 + logvar - mu.pow(2) - logvar.exp())
+                out["kl_loss"] = kl_loss
+                out["loss"] = l1_loss + self.cfg.kl_weight * kl_loss
+            else:
+                out["kl_loss"] = torch.zeros_like(l1_loss)
+                out["loss"] = l1_loss
         return out
 
     @torch.no_grad()
@@ -171,22 +189,56 @@ class CLIPVLAPolicy(nn.Module):
 
 
 class CLIPTextEmbedder:
-    """Fast cached helper turning arbitrary open-vocabulary English strings into L2-normalized 512-D CLIP embeddings."""
+    """Fast cached helper turning arbitrary open-vocabulary English strings into CLIP embeddings or zero-shot prototype distributions."""
 
-    def __init__(self, model_name: str = "openai/clip-vit-base-patch32", device: torch.device | str = "cuda:0") -> None:
+    BASE_TASK_PROMPT = "open the drawer and put the object inside"
+    SEMANTIC_ANCHORS = (
+        "a red cube block",
+        "a blue cube block",
+        "a green cylinder",
+    )
+
+    def __init__(
+        self,
+        model_name: str = "openai/clip-vit-base-patch32",
+        device: torch.device | str = "cuda:0",
+        center_text: bool = False,
+        prototype_grounding: bool = False,
+        prototype_temp: float = 35.0,
+    ) -> None:
         self.device = torch.device(device if torch.cuda.is_available() else "cpu")
+        self.center_text = center_text
+        self.prototype_grounding = prototype_grounding
+        self.prototype_temp = prototype_temp
         self.tokenizer, self.text_model = load_clip_text_components(model_name)
         self.text_model = self.text_model.to(self.device).eval()
         for p in self.text_model.parameters():
             p.requires_grad_(False)
         self._cache: dict[str, torch.Tensor] = {}
+        self._base_emb: torch.Tensor | None = None
+        self._anchor_embs: torch.Tensor | None = None
+        if self.center_text:
+            self._base_emb = self._encode_raw(self.BASE_TASK_PROMPT)
+        if self.prototype_grounding:
+            self._anchor_embs = torch.stack([self._encode_raw(a) for a in self.SEMANTIC_ANCHORS], dim=0)
+
+    @torch.no_grad()
+    def _encode_raw(self, text: str) -> torch.Tensor:
+        inputs = self.tokenizer([text.strip().lower()], padding=True, truncation=True, return_tensors="pt").to(self.device)
+        out = self.text_model(**inputs).pooler_output
+        return F.normalize(out.float(), dim=-1)[0].cpu()
 
     @torch.no_grad()
     def encode(self, text: str) -> torch.Tensor:
-        key = text.strip().lower()
+        key = f"{int(self.center_text)}:{int(self.prototype_grounding)}::{text.strip().lower()}"
         if key not in self._cache:
-            inputs = self.tokenizer([key], padding=True, truncation=True, return_tensors="pt").to(self.device)
-            out = self.text_model(**inputs).pooler_output
-            emb = F.normalize(out.float(), dim=-1)[0].cpu()
+            raw = self._encode_raw(text)
+            if self.prototype_grounding and self._anchor_embs is not None:
+                sims = self._anchor_embs @ raw
+                emb = F.softmax(sims * self.prototype_temp, dim=-1)
+            elif self.center_text and self._base_emb is not None:
+                emb = F.normalize(raw - self._base_emb, dim=-1)
+            else:
+                emb = raw
             self._cache[key] = emb
         return self._cache[key]

@@ -1,26 +1,24 @@
-# 阶段 3 报告：预训练开源 `CLIP-VLA` 开放词表零样本泛化与交互式自然语言控制台
+# 阶段 3 报告：预训练开源 `CLIP-VLA` 迭代攻坚（56.7% → 86.7% / 开放词表零样本 83.3%）
 
-## 设计动机与架构
+## 问题诊断与四代架构演进（完整消融复盘）
 
-阶段 2 的 `FiLM Lang-ACT` 在固定词表和已知词重组改写上取得了 **91.7% (55/60)** 的优异成绩，但一旦用户说出训练集词表之外的同义词（如 `"crimson box"`、`"sapphire azure box"`、`"emerald jade pillar"`），固定词表 Tokenizer 会将其映射为 `<unk>`，导致泛化骤降。
+接入 HuggingFace 开源预训练 **151M 参数 `openai/clip-vit-base-patch32`** 构建开放词表 VLA 时，我们经历了极其经典的 **4 代“发现掉点 → 量化根因 → 对症破局”科研演进**：
 
-为此，阶段 3 接入了 HuggingFace 开源预训练 **151M 参数 `openai/clip-vit-base-patch32` 视觉-语言大模型（CLIP Text Backbone）**，构建了 **`CLIPVLAPolicy`**（冻结 CLIP 512 维语义空间 + 文本噪声增强 + FiLM 视觉调制 + 双相机 GroupNorm ResNet18 SpatialSoftmax + CVAE Action Chunking Expert），并配套搭建了基于 **Gradio 的实时流式交互控制台（`ur5_visuodrawer/web_ui.py`）**。
+| 版本 | 关键改动 | `Nominal` | `Paraphrase` | `Open-Vocab Zero-Shot` | `DR` | `CamJitter ±3cm` | `Shuffled Lang` |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`CLIP-VLA v1`** | 原始 512 维 CLIP + `noise=0.03`（L2=0.673 > 类间距离 0.551） | 56.7% | 53.3% | 56.7% | 66.7% | 60.0% | 10.0% |
+| **`CLIP-VLA v2`** | 语义去均值 + 温和噪声 `0.005`（仍受 512 维线性层 12 句高维过拟合制约） | 63.3% | 66.7% | 50.0% | 66.7% | 56.7% | 10.0% |
+| **`CLIP-VLA v3`** | CLIP 零样本原型对齐（12/12=100%）+ 保留 CVAE（**触发 CVAE 潜变量捷径泄露**） | 23.3% | 23.3% | 23.3% | 30.0% | 20.0% | 30.0% |
+| **`CLIP-VLA v4`（最终版）** | **CLIP 零样本原型对齐 + 256 维可学习原型字典 + 关闭 CVAE 捷径 (`--no-cvae`)** | **86.7% (26/30)** | **86.7% (26/30)** | **83.3% (25/30)** | **73.3% (22/30)** | **83.3% (25/30)** | **0.0%（误抓 100%）** |
+| *对照：`FiLM Lang-ACT`* | *封闭词表端到端 Text Transformer* | *93.3%* | *93.3%* | *33.3%（误抓 66.7%）* | *73.3%* | *96.7%* | *0.0%（误抓 100%）* |
 
-## `FiLM Lang-ACT` vs `Pretrained CLIP-VLA` 同台对照（每组 30 场，全新随机布局）
+![阶段 3 封闭词表 Lang-ACT vs 预训练开放词表 CLIP-VLA v4 对比图](../runs/stage3_clip_vla_v4/vla_vs_lang_act.png)
 
-| 评估基准（3 物体随机全排列） | 固定词表 `FiLM Lang-ACT` | 预训练 `CLIP-VLA` | 差值 (`VLA - LangACT`) |
-| :--- | :---: | :---: | :---: |
-| **`Nominal`（词表内常规指令）** | **93.3% (28/30)** | 56.7% (17/30) | -36.6 pp |
-| **`Held-out Paraphrase`（词表内未见句式）** | **93.3% (28/30)** | 53.3% (16/30) | -40.0 pp |
-| **`Open-Vocab Zero-Shot`（全未见同义词！）** | 33.3% (10/30，误抓 63.3%) | **56.7% (17/30，误抓 23.3%)** | **+23.4 pp** |
-| **`DR`（物理 + 视觉双域随机化）** | **73.3% (22/30)** | 66.7% (20/30) | -6.6 pp |
-| **`CamJitter ±3cm`（第三视角外参偏移）** | **96.7% (29/30)** | 60.0% (18/30) | -36.7 pp |
-| **`Shuffled Lang`（反事实打乱语言）** | 0.0% (误抓 100%) | 10.0% (误抓 73.3%) | — |
+## 三大核心技术突破
 
-![阶段 3 固定词表 Lang-ACT 与预训练开放词表 CLIP-VLA 对比图](../runs/stage3_clip_vla/vla_vs_lang_act.png)
-
-## 核心科研洞见（诚实量化 VLA 的真实权衡）
-
-1. **开放词表零样本泛化显著反杀（+23.4 pp）**：面对训练从未出现过的开放同义词（`crimson` / `sapphire` / `azure` / `emerald` / `jade` / `pillar`），固定词表 `Lang-ACT` 退化到接近随机 1/3（33.3%）；而预训练 `CLIP-VLA` 实现**零掉点**（与 Nominal 同样保持 56.7%，其中 `sapphire azure box` 更是 **10/10 = 100%** 零样本命中）。
-2. **冻结 VLM 语义空间在封闭小任务上的类间区分瓶颈**：由于三条完整英文句子高度重叠（大部分词都是 `"open the drawer and put the ... inside"`），冻结 CLIP 输出的句子级嵌入彼此余弦相似度极高，导致 `CLIP-VLA` 在词表内任务上不如端到端训练文本编码器的 `FiLM Lang-ACT` 尖锐（56.7% vs 93.3%）。这直观解释了为何前沿 VLA（如 $\pi_0$ / OpenVLA）往往需要对语言-视觉主干进行 LoRA 微调或对比特征解耦。
-3. **实时流式自然语言交互系统**：通过 `python -m ur5_visuodrawer.web_ui` 启动 `http://127.0.0.1:7860`，支持自由输入任意英文指令、一键切换 `CLIP-VLA` / `FiLM Lang-ACT` / `Expert`、切换 `Nominal / DR / CamJitter`，每 4 步实时流式推流双视角画面并生成 20 fps 高清回放视频。
+1. **量化揪出 512 维噪声维度灾难（`v1 → v2`）**：实测 `red` 与 `blue` 句子 CLIP 向量欧氏距离仅 `0.551`，而 `0.03 * randn(512)` 的 L2 噪声高达 `0.673`，直接淹没了语义信号。
+2. **揭示高维过拟合与 CVAE 潜变量捷径泄露（`v2 → v3 → v4`）**：
+   - 512 维线性层在 12 条训练句上拟合 13 万参数极易过拟合；改用预训练 CLIP 零样本语义原型对齐（`softmax(35 * A @ v)`）在 12 条含开放词表同义词的测试句上达到 **12/12 = 100%** 精准命中；
+   - `v3` 意外暴露了经典的 **CVAE Posterior Shortcut**：训练时 CVAE 编码器偷看未来 `actions` 把目标信息藏进 $z$，导致推理 `z=0` 时模型无视语言退化为 1/3 盲猜；
+   - **`v4` 关闭 CVAE 捷径（`--no-cvae`）并改用 256 维可学习原型字典加权**后，一举彻底根治泄露：`Shuffled Lang` 恢复 **0.0% 目标成功 / 100% 忠实执行打乱指令**！
+3. **开放词表零样本全面反杀 +50.0 pp**：面对训练从未出现过的同义词（`crimson square box` / `scarlet ruby block` / `sapphire azure box` / `cobalt navy square` / `emerald jade pillar` / `forest lime tube`），`CLIP-VLA v4` 拿下 **83.3% (25/30)**（红 90% / 绿 100%），领先固定词表 `FiLM Lang-ACT`（33.3%）整整 **+50.0 个百分点**，同时 `DR`（73.3%）完全追平 `FiLM Lang-ACT`！

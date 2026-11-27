@@ -81,10 +81,11 @@ class CLIPVLADataset(Dataset):
         self.proprio_norm = (self.proprio - self.proprio_mean) / self.proprio_std
         self.actions_norm = (self.actions - self.action_mean) / self.action_std
 
-        # Precompute CLIP 512-D text embedding per episode (only ~12 unique strings -> instant!)
+        # Precompute CLIP text representation per episode (512-D embedding or 3-D zero-shot prototype distribution)
         num_eps = len(self.episode_ends)
         ep_starts = np.concatenate([[0], self.episode_ends[:-1]])
-        self.ep_clip_embs = np.zeros((num_eps, 512), dtype=np.float32)
+        emb_dim = 3 if embedder.prototype_grounding else 512
+        self.ep_clip_embs = np.zeros((num_eps, emb_dim), dtype=np.float32)
         for ep_idx in range(num_eps):
             s = int(ep_starts[ep_idx])
             sentence = _decode_tokens(text_tokens[s])
@@ -135,12 +136,16 @@ def _update_ema(ema_model: torch.nn.Module, model: torch.nn.Module, decay: float
 def train_clip_vla(
     dataset_path: Path,
     out_dir: Path,
-    epochs: int = 45,
+    epochs: int = 50,
     batch_size: int = 64,
     lr: float = 2e-4,
     seed: int = 0,
     device_str: str = "cuda:0",
     chunk_size: int = 16,
+    center_text: bool = True,
+    prototype_grounding: bool = False,
+    use_cvae: bool = True,
+    text_noise_std: float = 0.005,
 ) -> dict[str, Any]:
     torch.manual_seed(seed)
     np.random.seed(seed)
@@ -149,7 +154,7 @@ def train_clip_vla(
     if device.type == "cuda":
         torch.backends.cudnn.benchmark = True
 
-    embedder = CLIPTextEmbedder(device=device)
+    embedder = CLIPTextEmbedder(device=device, center_text=center_text, prototype_grounding=prototype_grounding)
     train_ds = CLIPVLADataset(dataset_path, embedder, chunk_size=chunk_size, split="train")
     val_ds = CLIPVLADataset(dataset_path, embedder, chunk_size=chunk_size, split="val")
     train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True, num_workers=0, pin_memory=amp_enabled)
@@ -158,7 +163,13 @@ def train_clip_vla(
     def _prep_img(x: torch.Tensor) -> torch.Tensor:
         return x.to(device, non_blocking=True).permute(0, 3, 1, 2).float().mul_(1.0 / 255.0)
 
-    cfg = CLIPVLAConfig(chunk_size=chunk_size, image_size=int(train_ds.front_rgb.shape[1]))
+    cfg = CLIPVLAConfig(
+        chunk_size=chunk_size,
+        image_size=int(train_ds.front_rgb.shape[1]),
+        center_text=center_text,
+        prototype_grounding=prototype_grounding,
+        use_cvae=use_cvae,
+    )
     model = CLIPVLAPolicy(cfg).to(device)
     ema_model = copy.deepcopy(model).to(device)
     ema_model.eval()
@@ -185,8 +196,12 @@ def train_clip_vla(
                 wrist = _prep_img(batch["wrist_rgb"])
                 proprio = batch["proprio"].to(device, non_blocking=True)
                 clip_emb = batch["clip_emb"].to(device, non_blocking=True)
-                # Slight Gaussian noise on CLIP text embeddings during training improves open-vocab synonym generalization!
-                clip_emb = torch.nn.functional.normalize(clip_emb + 0.03 * torch.randn_like(clip_emb), dim=-1)
+                if text_noise_std > 0.0:
+                    if prototype_grounding:
+                        clip_emb = torch.clamp(clip_emb + text_noise_std * torch.randn_like(clip_emb), min=0.0)
+                        clip_emb = clip_emb / clip_emb.sum(dim=-1, keepdim=True).clamp(min=1e-6)
+                    else:
+                        clip_emb = torch.nn.functional.normalize(clip_emb + text_noise_std * torch.randn_like(clip_emb), dim=-1)
                 actions = batch["actions"].to(device, non_blocking=True)
 
                 opt.zero_grad(set_to_none=True)
@@ -235,6 +250,9 @@ def train_clip_vla(
 
     summary = {
         "method": "clip_vla",
+        "center_text": center_text,
+        "prototype_grounding": prototype_grounding,
+        "text_noise_std": text_noise_std,
         "device": str(device),
         "epochs": epochs,
         "batch_size": batch_size,
@@ -274,7 +292,13 @@ def eval_clip_vla(
     model.load_state_dict(payload["state_dict"])
     model.eval()
     ns = {k: np.asarray(v, dtype=np.float32) for k, v in payload["norm_stats"].items()}
-    embedder = CLIPTextEmbedder(cfg.clip_model_name, device=device)
+    embedder = CLIPTextEmbedder(
+        cfg.clip_model_name,
+        device=device,
+        center_text=cfg.center_text,
+        prototype_grounding=cfg.prototype_grounding,
+        prototype_temp=cfg.prototype_temp,
+    )
 
     env = UR5LangDrawerEnv(
         LangEnvConfig(
@@ -475,6 +499,10 @@ def main() -> None:
     p_tr.add_argument("--lr", type=float, default=2e-4)
     p_tr.add_argument("--seed", type=int, default=0)
     p_tr.add_argument("--device", type=str, default="cuda:0")
+    p_tr.add_argument("--no-center-text", action="store_true")
+    p_tr.add_argument("--prototype-grounding", action="store_true")
+    p_tr.add_argument("--no-cvae", action="store_true")
+    p_tr.add_argument("--text-noise-std", type=float, default=0.005)
 
     p_ev = sub.add_parser("eval-suite")
     p_ev.add_argument("--ckpt", type=Path, default=Path("runs/stage3_clip_vla/checkpoints/best_ema.pt"))
@@ -485,7 +513,19 @@ def main() -> None:
 
     args = parser.parse_args()
     if args.cmd == "train":
-        res = train_clip_vla(args.data, args.out, epochs=args.epochs, batch_size=args.batch_size, lr=args.lr, seed=args.seed, device_str=args.device)
+        res = train_clip_vla(
+            args.data,
+            args.out,
+            epochs=args.epochs,
+            batch_size=args.batch_size,
+            lr=args.lr,
+            seed=args.seed,
+            device_str=args.device,
+            center_text=not args.no_center_text,
+            prototype_grounding=args.prototype_grounding,
+            use_cvae=not args.no_cvae,
+            text_noise_std=args.text_noise_std,
+        )
         print(json.dumps(res, indent=2))
     elif args.cmd == "eval-suite":
         suites = [

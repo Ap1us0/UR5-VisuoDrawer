@@ -1,0 +1,92 @@
+{
+  "nominal": {
+    "mode": "nominal",
+    "num_episodes": 30,
+    "opened_rate": 0.9333333333333333,
+    "grasped_target_rate": 0.23333333333333334,
+    "wrong_object_rate": 0.5666666666666667,
+    "placed_target_rate": 0.23333333333333334,
+    "success_rate": 0.23333333333333334,
+    "by_object_success": {
+      "red_cube": 0.2,
+      "blue_cube": 0.2,
+      "green_cyl": 0.3
+    },
+    "mean_steps": 248.56666666666666
+  },
+  "paraphrase": {
+    "mode": "paraphrase",
+    "num_episodes": 30,
+    "opened_rate": 0.9333333333333333,
+    "grasped_target_rate": 0.23333333333333334,
+    "wrong_object_rate": 0.6,
+    "placed_target_rate": 0.23333333333333334,
+    "success_rate": 0.23333333333333334,
+    "by_object_success": {
+      "red_cube": 0.2,
+      "blue_cube": 0.2,
+      "green_cyl": 0.3
+    },
+    "mean_steps": 248.56666666666666
+  },
+  "open_vocab": {
+    "mode": "open_vocab",
+    "num_episodes": 30,
+    "opened_rate": 0.9666666666666667,
+    "grasped_target_rate": 0.23333333333333334,
+    "wrong_object_rate": 0.5666666666666667,
+    "placed_target_rate": 0.23333333333333334,
+    "success_rate": 0.23333333333333334,
+    "by_object_success": {
+      "red_cube": 0.2,
+      "blue_cube": 0.2,
+      "green_cyl": 0.3
+    },
+    "mean_steps": 248.6
+  },
+  "dr": {
+    "mode": "dr",
+    "num_episodes": 30,
+    "opened_rate": 0.9666666666666667,
+    "grasped_target_rate": 0.3,
+    "wrong_object_rate": 0.6333333333333333,
+    "placed_target_rate": 0.3,
+    "success_rate": 0.3,
+    "by_object_success": {
+      "red_cube": 0.1,
+      "blue_cube": 0.3,
+      "green_cyl": 0.5
+    },
+    "mean_steps": 243.46666666666667
+  },
+  "camjitter": {
+    "mode": "camjitter",
+    "num_episodes": 30,
+    "opened_rate": 0.9666666666666667,
+    "grasped_target_rate": 0.2,
+    "wrong_object_rate": 0.6333333333333333,
+    "placed_target_rate": 0.2,
+    "success_rate": 0.2,
+    "by_object_success": {
+      "red_cube": 0.2,
+      "blue_cube": 0.2,
+      "green_cyl": 0.2
+    },
+    "mean_steps": 249.4
+  },
+  "shuffled": {
+    "mode": "shuffled",
+    "num_episodes": 30,
+    "opened_rate": 0.9666666666666667,
+    "grasped_target_rate": 0.3,
+    "wrong_object_rate": 0.6333333333333333,
+    "placed_target_rate": 0.3,
+    "success_rate": 0.3,
+    "by_object_success": {
+      "red_cube": 0.1,
+      "blue_cube": 0.4,
+      "green_cyl": 0.4
+    },
+    "mean_steps": 244.86666666666667
+  }
+}

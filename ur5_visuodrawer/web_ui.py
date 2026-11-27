@@ -22,14 +22,20 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEVICE = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 
 _MODEL_CACHE: dict[str, Any] = {}
-_CLIP_EMBEDDER: CLIPTextEmbedder | None = None
+_CLIP_EMBEDDERS: dict[str, CLIPTextEmbedder] = {}
 
 
-def _get_clip_embedder() -> CLIPTextEmbedder:
-    global _CLIP_EMBEDDER
-    if _CLIP_EMBEDDER is None:
-        _CLIP_EMBEDDER = CLIPTextEmbedder(device=DEVICE)
-    return _CLIP_EMBEDDER
+def _get_clip_embedder(cfg: CLIPVLAConfig) -> CLIPTextEmbedder:
+    key = f"{cfg.clip_model_name}:{cfg.center_text}:{cfg.prototype_grounding}:{cfg.prototype_temp}"
+    if key not in _CLIP_EMBEDDERS:
+        _CLIP_EMBEDDERS[key] = CLIPTextEmbedder(
+            model_name=cfg.clip_model_name,
+            device=DEVICE,
+            center_text=cfg.center_text,
+            prototype_grounding=cfg.prototype_grounding,
+            prototype_temp=cfg.prototype_temp,
+        )
+    return _CLIP_EMBEDDERS[key]
 
 
 def _load_selected_model(choice: str) -> tuple[str, Any, dict[str, np.ndarray]]:
@@ -37,7 +43,8 @@ def _load_selected_model(choice: str) -> tuple[str, Any, dict[str, np.ndarray]]:
         return _MODEL_CACHE[choice]
 
     if choice.startswith("Pretrained CLIP-VLA"):
-        ckpt = PROJECT_ROOT / "runs" / "stage3_clip_vla" / "checkpoints" / "best_ema.pt"
+        v4_ckpt = PROJECT_ROOT / "runs" / "stage3_clip_vla_v4" / "checkpoints" / "best_ema.pt"
+        ckpt = v4_ckpt if v4_ckpt.exists() else (PROJECT_ROOT / "runs" / "stage3_clip_vla" / "checkpoints" / "best_ema.pt")
         if not ckpt.exists():
             raise FileNotFoundError(f"CLIP-VLA checkpoint not ready yet: {ckpt}")
         payload = torch.load(ckpt, map_location=DEVICE, weights_only=False)
@@ -113,7 +120,7 @@ def run_language_command(instruction: str, model_choice: str, seed: int, conditi
         yield init_frame, None, _format_status(info, instruction, model_choice, target_for_score, running=True)
 
         kind, model, ns = _load_selected_model(model_choice)
-        clip_emb = _get_clip_embedder().encode(instruction).unsqueeze(0).to(DEVICE) if kind == "clip_vla" else None
+        clip_emb = _get_clip_embedder(model.cfg).encode(instruction).unsqueeze(0).to(DEVICE) if kind == "clip_vla" else None
         tok_ids = tokenize_instruction(instruction)
 
         action_q: deque[np.ndarray] = deque()
@@ -178,12 +185,12 @@ def build_demo() -> gr.Blocks:
 
                 model_choice = gr.Dropdown(
                     choices=[
-                        "Pretrained CLIP-VLA (Open-Vocab)",
+                        "Pretrained CLIP-VLA v4 (Open-Vocab 83.3%)",
                         "FiLM Lang-ACT (seed 0)",
                         "FiLM Lang-ACT (seed 1)",
                         "Scripted Physical Expert",
                     ],
-                    value="FiLM Lang-ACT (seed 0)",
+                    value="Pretrained CLIP-VLA v4 (Open-Vocab 83.3%)",
                     label="选择策略模型",
                 )
                 with gr.Row():
