@@ -3,7 +3,7 @@
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-blue.svg)](https://www.python.org/)
 [![PyTorch CUDA](https://img.shields.io/badge/PyTorch-2.6%20CUDA-ee4c2c.svg)](https://pytorch.org/)
 [![MuJoCo 4.0](https://img.shields.io/badge/MuJoCo-4.0-008080.svg)](https://mujoco.org/)
-[![Tests](https://img.shields.io/badge/pytest-8%2F8%20passing-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/pytest-10%2F10%20passing-brightgreen.svg)](tests/)
 [![Rollouts](https://img.shields.io/badge/Closed--Loop%20Eval-690%20Episodes-purple.svg)](docs/)
 
 基于 **MuJoCo + PyTorch (CUDA)** 的 **UR5e 端到端双视角视觉长程抽屉操作与自然语言 VLA** 研究项目。全流程采用**纯真实物理接触与摩擦求解**（无任何物体绑定/吸附作弊）、**零上帝视角物体真值输入**，从零完整实现并系统对比了 **ACT、Diffusion Policy、FiLM Language-Conditioned ACT 与预训练开源 CLIP-VLA**，并配套了**实时流式自然语言 Web 交互控制台**。
@@ -75,7 +75,7 @@ flowchart LR
 | :--- | :---: | :---: | :---: |
 | **`Nominal`（词表内常规指令）** | **91.7% (55/60)** · 误抓 **0.0%** | **93.3%** | **86.7% (26/30)**（红/绿 100%） |
 | **`Held-out Paraphrase`（未见句式）** | **86.7% (52/60)** · 误抓 **1.7%** | **93.3%** | **86.7% (26/30)** |
-| **`Open-Vocab Zero-Shot`（全未见同义词！）** | — | 33.3%（误抓 66.7%） | **83.3% (25/30，+50.0 pp！)** |
+| **`Open-Vocab Zero-Shot`（已知 3 物体的未见同义词指代）** | — | 33.3%（误抓 66.7%） | **83.3% (25/30，+50.0 pp！)** |
 | **`DR`（物理 + 视觉双域随机化）** | 66.7% (40/60) | **73.3%** | **73.3% (22/30，追平！)** |
 | **`CamJitter ±3cm`（外参标定偏移）** | **90.0% (54/60)** · 误抓 **5.0%** | **96.7%** | **83.3% (25/30)** |
 | **`Shuffled Lang`（反事实打乱语言盲测）** | 0.0% (0/60) · 误抓 **91.7%** | 0.0%（误抓 100%） | **0.0%（误抓 100%）** |
@@ -118,7 +118,7 @@ UR5-VisuoDrawer/
 │   ├── stage3_vla_pipeline.py      # 阶段 3 预训练 CLIP-VLA 训练与开放词表零样本评测
 │   ├── analyze.py                  # 阶段 1 对比柱状图生成器
 │   └── web_ui.py                   # Gradio 实时流式自然语言交互控制台
-├── tests/                          # 8 项全链路单元测试（全部通过）
+├── tests/                          # 10 项全链路单元测试（全部通过）
 ├── docs/                           # 三阶段完整科研报告与高清演示 GIF/截图
 └── runs/                           # 690 轮逐回合评估 JSON、训练曲线 CSV、对比图与精选 MP4
 ```
@@ -133,7 +133,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
 .\.venv\Scripts\python.exe -m pip install mujoco gymnasium numpy scipy "imageio[ffmpeg]" matplotlib pillow tqdm h5py pytest gradio transformers safetensors accelerate
 
-# 2. 运行全部 8 项单元测试
+# 2. 运行全部 10 项单元测试
 .\.venv\Scripts\python.exe -m pytest -v
 
 # 3. 启动实时流式自然语言交互控制台（浏览器打开 http://127.0.0.1:7860）
@@ -149,10 +149,20 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m ur5_visuodrawer.stage2_pipeline train --data data/demos_stage2_lang180.h5 --out runs/stage2_lang_act --epochs 50 --batch-size 64 --lr 2e-4 --device cuda:0
 .\.venv\Scripts\python.exe -m ur5_visuodrawer.stage2_pipeline eval-suite --ckpt runs/stage2_lang_act/checkpoints/best_ema.pt --out runs/stage2_lang_act --per-obj 10 --device cuda:0
 
-# 6. 复现阶段 3（预训练开源 CLIP-VLA 开放词表零样本评测）
-.\.venv\Scripts\python.exe -m ur5_visuodrawer.stage3_vla_pipeline train --data data/demos_stage2_lang180.h5 --out runs/stage3_clip_vla --epochs 45 --batch-size 64 --lr 2e-4 --device cuda:0
-.\.venv\Scripts\python.exe -m ur5_visuodrawer.stage3_vla_pipeline eval-suite --ckpt runs/stage3_clip_vla/checkpoints/best_ema.pt --lang-act-ckpt runs/stage2_lang_act/checkpoints/best_ema.pt --out runs/stage3_clip_vla --per-obj 10 --device cuda:0
+# 6. 复现阶段 3（预训练开源 CLIP-VLA v4：零样本原型对齐 + 无 CVAE 捷径）
+.\.venv\Scripts\python.exe -m ur5_visuodrawer.stage3_vla_pipeline train --data data/demos_stage2_lang180.h5 --out runs/stage3_clip_vla_v4 --epochs 45 --batch-size 64 --lr 2e-4 --prototype-grounding --no-cvae --device cuda:0
+.\.venv\Scripts\python.exe -m ur5_visuodrawer.stage3_vla_pipeline eval-suite --ckpt runs/stage3_clip_vla_v4/checkpoints/best_ema.pt --lang-act-ckpt runs/stage2_lang_act/checkpoints/best_ema.pt --out runs/stage3_clip_vla_v4 --per-obj 10 --device cuda:0
 ```
+
+---
+
+## 局限性与下一步工作 (Limitations & Future Work)
+
+为保证实验边界透明，当前版本明确界定以下范围与后续演进方向：
+
+1. **开放词汇指代 vs 全新物体泛化**：`CLIP-VLA v4` 的 `83.3%` 评测的是**已知三类工作台物体（红方块 / 蓝方块 / 绿圆柱）的未见同义词指代泛化**（如 `"crimson box"`、`"emerald pillar"`），而非零样本抓取全新第 4 类物体；目前已在 `CLIPTextEmbedder.ground_instruction()` 与 Web UI 中补充了 **OOD 语义相似度拒识阈值（`0.46`）**，对 `"yellow banana"` 等陌生目标会主动拒绝执行而非强行误抓。
+2. **严格零误抓门槛**：`UR5LangDrawerEnv` 现已在成功判定中强制要求 `not wrong_object_grasp` 且抽屉内无非目标物体（对历史全部 1,020+ 轮已存档评测 JSON 复核显示，此前所有记为 `success` 的回合均满足零误抓，`both_succ_and_wrong = 0`）。
+3. **自由度、布局与 Sim2Real 边界**：当前策略输出 4-DoF 末端动作（`[dx, dy, dz, gripper]`，姿态固定向下），桌面物体在 3 个分离槽位间全排列并叠加 `±1.8 cm` 扰动；尚未覆盖 6-DoF 任意抓取姿态、密集堆叠遮挡、未见抽屉几何结构与真机 UR5e 迁移，这将作为后续真机实验的核心工作。
 
 ---
 

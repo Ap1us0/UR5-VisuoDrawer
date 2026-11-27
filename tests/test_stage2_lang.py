@@ -48,3 +48,24 @@ def test_lang_act_forward_backward_and_inference() -> None:
     model.eval()
     pred = model.predict_chunk(front, wrist, proprio, tokens)
     assert pred.shape == (2, 16, 4)
+
+
+def test_wrong_object_grasp_blocks_success() -> None:
+    """Even if the target later reaches the closed drawer, a prior wrong-object grasp must block success."""
+    env = UR5LangDrawerEnv(LangEnvConfig(image_size=64, render_cameras=False, domain_randomization=False))
+    try:
+        _, info = env.reset(seed=205, options={"target_name": "red_cube"})
+        # Simulate that a wrong object was grasped earlier in the episode, then target is placed & drawer closed
+        env._stage_flags["opened"] = True
+        env._stage_flags["wrong_object_grasp"] = True
+        env._stage_flags["placed_target"] = True
+        dc = env.data.site_xpos[env.drawer_center_site_id].copy()
+        t_qadr = env.obj_qadr["red_cube"]
+        env.data.qpos[t_qadr : t_qadr + 3] = dc
+        env.data.qpos[env.drawer_qadr] = 0.0
+        _, _, term, _, info = env.step([0.0, 0.0, 0.0, 1.0])
+        assert info["goal_reached"]
+        assert not info["success"]
+        assert not term
+    finally:
+        env.close()

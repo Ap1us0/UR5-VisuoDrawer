@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import os
 from pathlib import Path
+from typing import Any
 
 import torch
 import torch.nn as nn
@@ -205,11 +206,13 @@ class CLIPTextEmbedder:
         center_text: bool = False,
         prototype_grounding: bool = False,
         prototype_temp: float = 35.0,
+        ood_sim_threshold: float = 0.46,
     ) -> None:
         self.device = torch.device(device if torch.cuda.is_available() else "cpu")
         self.center_text = center_text
         self.prototype_grounding = prototype_grounding
         self.prototype_temp = prototype_temp
+        self.ood_sim_threshold = ood_sim_threshold
         self.tokenizer, self.text_model = load_clip_text_components(model_name)
         self.text_model = self.text_model.to(self.device).eval()
         for p in self.text_model.parameters():
@@ -221,6 +224,28 @@ class CLIPTextEmbedder:
             self._base_emb = self._encode_raw(self.BASE_TASK_PROMPT)
         if self.prototype_grounding:
             self._anchor_embs = torch.stack([self._encode_raw(a) for a in self.SEMANTIC_ANCHORS], dim=0)
+
+    @torch.no_grad()
+    def ground_instruction(self, text: str, min_sim: float | None = None) -> dict[str, Any]:
+        """Ground an arbitrary instruction onto the known semantic anchors with explicit OOD rejection."""
+        if self._anchor_embs is None:
+            self._anchor_embs = torch.stack([self._encode_raw(a) for a in self.SEMANTIC_ANCHORS], dim=0)
+        threshold = self.ood_sim_threshold if min_sim is None else float(min_sim)
+        raw = self._encode_raw(text)
+        sims = self._anchor_embs @ raw
+        probs = F.softmax(sims * self.prototype_temp, dim=-1)
+        best_idx = int(torch.argmax(sims).item())
+        max_sim = float(sims[best_idx].item())
+        accepted = bool(max_sim >= threshold)
+        return {
+            "accepted": accepted,
+            "matched_anchor": self.SEMANTIC_ANCHORS[best_idx] if accepted else None,
+            "matched_index": best_idx if accepted else None,
+            "max_similarity": max_sim,
+            "threshold": threshold,
+            "similarities": [float(x) for x in sims.tolist()],
+            "probs": probs,
+        }
 
     @torch.no_grad()
     def _encode_raw(self, text: str) -> torch.Tensor:

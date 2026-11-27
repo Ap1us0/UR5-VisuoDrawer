@@ -348,6 +348,7 @@ class UR5LangDrawerEnv(gym.Env):
             "wrong_object_grasp": False,
             "placed_target": False,
             "closed": False,
+            "goal_reached": False,
             "success": False,
         }
 
@@ -401,6 +402,9 @@ class UR5LangDrawerEnv(gym.Env):
             "any_wrong_grasped": any(v for k, v in grasped_map.items() if k != self.target_name),
             "handle_grasped": bool(handle_grasped),
             "target_in_drawer": self._is_obj_inside_drawer(self.target_name),
+            "any_wrong_in_drawer": any(
+                self._is_obj_inside_drawer(k) for k in OBJECT_NAMES if k != self.target_name
+            ),
             "step": self.step_count,
         }
 
@@ -478,7 +482,9 @@ class UR5LangDrawerEnv(gym.Env):
             self._stage_flags["placed_target"] = True
         if self._stage_flags["placed_target"] and st["target_in_drawer"] and st["drawer_qpos"] <= 0.025:
             self._stage_flags["closed"] = True
-            self._stage_flags["success"] = True
+            self._stage_flags["goal_reached"] = True
+            if not self._stage_flags["wrong_object_grasp"] and not st["any_wrong_in_drawer"]:
+                self._stage_flags["success"] = True
 
         reward = float(
             0.25 * self._stage_flags["opened"]

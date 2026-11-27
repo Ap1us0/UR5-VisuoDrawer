@@ -120,7 +120,23 @@ def run_language_command(instruction: str, model_choice: str, seed: int, conditi
         yield init_frame, None, _format_status(info, instruction, model_choice, target_for_score, running=True)
 
         kind, model, ns = _load_selected_model(model_choice)
-        clip_emb = _get_clip_embedder(model.cfg).encode(instruction).unsqueeze(0).to(DEVICE) if kind == "clip_vla" else None
+        clip_emb = None
+        if kind == "clip_vla":
+            embedder = _get_clip_embedder(model.cfg)
+            if model.cfg.prototype_grounding:
+                g = embedder.ground_instruction(instruction)
+                if not g["accepted"]:
+                    reject_md = (
+                        f"### 🚫 已拒绝执行（陌生目标 OOD 拒识触发）\n"
+                        f"- **指令**：`{instruction}`\n"
+                        f"- **最高语义相似度**：`{g['max_similarity']:.3f}` < 阈值 `{g['threshold']:.2f}`\n"
+                        f"- **原因**：未匹配到工作台已知物体锚点（红方块 / 蓝方块 / 绿圆柱），系统主动拒执行以防止盲目误抓。"
+                    )
+                    yield init_frame, None, reject_md
+                    return
+                clip_emb = g["probs"].unsqueeze(0).to(DEVICE)
+            else:
+                clip_emb = embedder.encode(instruction).unsqueeze(0).to(DEVICE)
         tok_ids = tokenize_instruction(instruction)
 
         action_q: deque[np.ndarray] = deque()
