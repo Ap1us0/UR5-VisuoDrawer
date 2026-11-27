@@ -1,0 +1,25 @@
+# Local isolated toolchain & caches (all on D:, never commit)
+.venv/
+.tools/
+.python/
+.uv_cache/
+.hf_cache/
+
+# Python artifacts
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Large binary datasets & model checkpoints (reproducible via CLI)
+data/*.h5
+data/*.npz
+runs/**/checkpoints/*.pt
+*.pt
+*.pth
+
+# Keep reports, plots, metrics, eval JSONs, and demo GIFs/MP4s cleanly
+runs/act_dr80_s0/
+runs/dp_dr80_s0/
+runs/stage2_lang_act_s2/
+runs/expert_check/cam_check_*.png

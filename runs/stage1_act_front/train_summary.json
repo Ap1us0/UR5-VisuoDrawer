@@ -1,0 +1,14 @@
+{
+  "method": "act",
+  "camera_mode": "front_only",
+  "device": "cuda:0",
+  "epochs": 40,
+  "batch_size": 64,
+  "seed": 0,
+  "train_samples": 18634,
+  "val_samples": 2043,
+  "best_val_loss": 0.026631253655068576,
+  "final_train_loss": 0.026042,
+  "final_val_loss": 0.026631,
+  "best_checkpoint": "runs\\stage1_act_front\\checkpoints\\best_ema.pt"
+}

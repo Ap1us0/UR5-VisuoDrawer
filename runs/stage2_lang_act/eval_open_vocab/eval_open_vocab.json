@@ -1,0 +1,6 @@
+{
+  "mode": "open_vocab",
+  "num_episodes": 30,
+  "success_rate": 0.3333333333333333,
+  "wrong_object_rate": 0.6333333333333333
+}

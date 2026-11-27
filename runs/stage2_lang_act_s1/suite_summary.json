@@ -1,0 +1,77 @@
+{
+  "nominal": {
+    "tag": "nominal",
+    "num_episodes": 30,
+    "opened_rate": 0.9,
+    "grasped_target_rate": 0.9,
+    "wrong_object_rate": 0.0,
+    "placed_target_rate": 0.9,
+    "success_rate": 0.9,
+    "by_object_success": {
+      "red_cube": 0.7,
+      "blue_cube": 1.0,
+      "green_cyl": 1.0
+    },
+    "mean_steps": 210.26666666666668
+  },
+  "paraphrase": {
+    "tag": "paraphrase",
+    "num_episodes": 30,
+    "opened_rate": 0.8,
+    "grasped_target_rate": 0.8,
+    "wrong_object_rate": 0.03333333333333333,
+    "placed_target_rate": 0.8,
+    "success_rate": 0.8,
+    "by_object_success": {
+      "red_cube": 0.7,
+      "blue_cube": 0.8,
+      "green_cyl": 0.9
+    },
+    "mean_steps": 215.5
+  },
+  "dr": {
+    "tag": "dr",
+    "num_episodes": 30,
+    "opened_rate": 0.9,
+    "grasped_target_rate": 0.6666666666666666,
+    "wrong_object_rate": 0.2,
+    "placed_target_rate": 0.6333333333333333,
+    "success_rate": 0.6,
+    "by_object_success": {
+      "red_cube": 0.7,
+      "blue_cube": 0.5,
+      "green_cyl": 0.6
+    },
+    "mean_steps": 225.83333333333334
+  },
+  "camjitter": {
+    "tag": "camjitter",
+    "num_episodes": 30,
+    "opened_rate": 0.9,
+    "grasped_target_rate": 0.8333333333333334,
+    "wrong_object_rate": 0.06666666666666667,
+    "placed_target_rate": 0.8333333333333334,
+    "success_rate": 0.8333333333333334,
+    "by_object_success": {
+      "red_cube": 1.0,
+      "blue_cube": 0.8,
+      "green_cyl": 0.7
+    },
+    "mean_steps": 213.86666666666667
+  },
+  "shuffled": {
+    "tag": "shuffled",
+    "num_episodes": 30,
+    "opened_rate": 0.8666666666666667,
+    "grasped_target_rate": 0.0,
+    "wrong_object_rate": 0.8333333333333334,
+    "placed_target_rate": 0.0,
+    "success_rate": 0.0,
+    "by_object_success": {
+      "red_cube": 0.0,
+      "blue_cube": 0.0,
+      "green_cyl": 0.0
+    },
+    "mean_steps": 260.0
+  }
+}

@@ -1,0 +1,209 @@
+<mujoco model="ur5e_lang_visuodrawer">
+  <compiler angle="radian" meshdir="ur5e/assets" autolimits="true" />
+  <option integrator="implicitfast" timestep="0.002" noslip_iterations="3" />
+  <default>
+    <default class="ur5e">
+      <material specular="0.5" shininess="0.25" />
+      <joint axis="0 1 0" range="-6.28319 6.28319" armature="0.1" />
+      <general gaintype="fixed" biastype="affine" ctrlrange="-6.2831 6.2831" gainprm="2000" biasprm="0 -2000 -400" forcerange="-150 150" />
+      <default class="size3">
+        <default class="size3_limited">
+          <joint range="-3.1415 3.1415" />
+          <general ctrlrange="-3.1415 3.1415" />
+        </default>
+      </default>
+      <default class="size1">
+        <general gainprm="500" biasprm="0 -500 -100" forcerange="-28 28" />
+      </default>
+      <default class="visual">
+        <geom type="mesh" contype="0" conaffinity="0" group="2" />
+      </default>
+      <default class="collision">
+        <geom type="capsule" group="3" />
+        <default class="eef_collision">
+          <geom type="cylinder" />
+        </default>
+      </default>
+      <site size="0.001" rgba="0.5 0.5 0.5 0.3" group="4" />
+    </default>
+  </default>
+  <asset>
+    <material class="ur5e" name="black" rgba="0.033 0.033 0.033 1" />
+    <material class="ur5e" name="jointgray" rgba="0.278 0.278 0.278 1" />
+    <material class="ur5e" name="linkgray" rgba="0.82 0.82 0.82 1" />
+    <material class="ur5e" name="urblue" rgba="0.49 0.678 0.8 1" />
+    <mesh file="base_0.obj" />
+    <mesh file="base_1.obj" />
+    <mesh file="shoulder_0.obj" />
+    <mesh file="shoulder_1.obj" />
+    <mesh file="shoulder_2.obj" />
+    <mesh file="upperarm_0.obj" />
+    <mesh file="upperarm_1.obj" />
+    <mesh file="upperarm_2.obj" />
+    <mesh file="upperarm_3.obj" />
+    <mesh file="forearm_0.obj" />
+    <mesh file="forearm_1.obj" />
+    <mesh file="forearm_2.obj" />
+    <mesh file="forearm_3.obj" />
+    <mesh file="wrist1_0.obj" />
+    <mesh file="wrist1_1.obj" />
+    <mesh file="wrist1_2.obj" />
+    <mesh file="wrist2_0.obj" />
+    <mesh file="wrist2_1.obj" />
+    <mesh file="wrist2_2.obj" />
+    <mesh file="wrist3.obj" />
+    <texture type="skybox" builtin="gradient" rgb1="0.80 0.86 0.93" rgb2="0.42 0.50 0.60" width="512" height="512" />
+    <texture name="grid_tex" type="2d" builtin="checker" rgb1="0.84 0.86 0.89" rgb2="0.77 0.80 0.84" width="512" height="512" />
+    <material name="table_mat" texture="grid_tex" texrepeat="10 10" reflectance="0.03" specular="0.12" shininess="0.2" />
+    <material name="floor_mat" rgba="0.18 0.20 0.23 1" specular="0.05" />
+    <material name="cabinet_mat" rgba="0.30 0.36 0.44 1" specular="0.2" />
+    <material name="drawer_mat" rgba="0.72 0.62 0.48 1" specular="0.15" />
+    <material name="drawer_front_mat" rgba="0.58 0.48 0.36 1" specular="0.15" />
+    <material name="handle_mat" rgba="0.92 0.72 0.16 1" specular="0.4" />
+    <material name="red_cube_mat" rgba="0.88 0.18 0.18 1" specular="0.25" />
+    <material name="blue_cube_mat" rgba="0.18 0.42 0.88 1" specular="0.25" />
+    <material name="green_cyl_mat" rgba="0.18 0.74 0.34 1" specular="0.25" />
+  </asset>
+  <worldbody>
+    <body name="base" quat="1 0 0 0" childclass="ur5e">
+      <inertial mass="4.0" pos="0 0 0" diaginertia="0.00443333156 0.00443333156 0.0072" />
+      <geom mesh="base_0" material="black" class="visual" />
+      <geom mesh="base_1" material="jointgray" class="visual" />
+      <body name="shoulder_link" pos="0 0 0.163">
+        <inertial mass="3.7" pos="0 0 0" diaginertia="0.0102675 0.0102675 0.00666" />
+        <joint name="shoulder_pan_joint" class="size3" axis="0 0 1" />
+        <geom mesh="shoulder_0" material="urblue" class="visual" />
+        <geom mesh="shoulder_1" material="black" class="visual" />
+        <geom mesh="shoulder_2" material="jointgray" class="visual" />
+        <geom class="collision" size="0.06 0.06" pos="0 0 -0.04" />
+        <body name="upper_arm_link" pos="0 0.138 0" quat="1 0 1 0">
+          <inertial mass="8.393" pos="0 0 0.2125" diaginertia="0.133886 0.133886 0.0151074" />
+          <joint name="shoulder_lift_joint" class="size3" />
+          <geom mesh="upperarm_0" material="linkgray" class="visual" />
+          <geom mesh="upperarm_1" material="black" class="visual" />
+          <geom mesh="upperarm_2" material="jointgray" class="visual" />
+          <geom mesh="upperarm_3" material="urblue" class="visual" />
+          <geom class="collision" pos="0 -0.04 0" quat="1 1 0 0" size="0.06 0.06" />
+          <geom class="collision" size="0.05 0.2" pos="0 0 0.2" />
+          <body name="forearm_link" pos="0 -0.131 0.425">
+            <inertial mass="2.275" pos="0 0 0.196" diaginertia="0.0311796 0.0311796 0.004095" />
+            <joint name="elbow_joint" class="size3_limited" />
+            <geom mesh="forearm_0" material="urblue" class="visual" />
+            <geom mesh="forearm_1" material="linkgray" class="visual" />
+            <geom mesh="forearm_2" material="black" class="visual" />
+            <geom mesh="forearm_3" material="jointgray" class="visual" />
+            <geom class="collision" pos="0 0.08 0" quat="1 1 0 0" size="0.055 0.06" />
+            <geom class="collision" size="0.038 0.19" pos="0 0 0.2" />
+            <body name="wrist_1_link" pos="0 0 0.392" quat="1 0 1 0">
+              <inertial mass="1.219" pos="0 0.127 0" diaginertia="0.0025599 0.0025599 0.0021942" />
+              <joint name="wrist_1_joint" class="size1" />
+              <geom mesh="wrist1_0" material="black" class="visual" />
+              <geom mesh="wrist1_1" material="urblue" class="visual" />
+              <geom mesh="wrist1_2" material="jointgray" class="visual" />
+              <geom class="collision" pos="0 0.05 0" quat="1 1 0 0" size="0.04 0.07" />
+              <body name="wrist_2_link" pos="0 0.127 0">
+                <inertial mass="1.219" pos="0 0 0.1" diaginertia="0.0025599 0.0025599 0.0021942" />
+                <joint name="wrist_2_joint" axis="0 0 1" class="size1" />
+                <geom mesh="wrist2_0" material="black" class="visual" />
+                <geom mesh="wrist2_1" material="urblue" class="visual" />
+                <geom mesh="wrist2_2" material="jointgray" class="visual" />
+                <geom class="collision" size="0.04 0.06" pos="0 0 0.04" />
+                <geom class="collision" pos="0 0.02 0.1" quat="1 1 0 0" size="0.04 0.04" />
+                <body name="wrist_3_link" pos="0 0 0.1">
+                  <inertial mass="0.1889" pos="0 0.0771683 0" quat="1 0 0 1" diaginertia="0.000132134 9.90863e-05 9.90863e-05" />
+                  <joint name="wrist_3_joint" class="size1" />
+                  <geom material="linkgray" mesh="wrist3" class="visual" />
+                  <geom class="eef_collision" pos="0 0.08 0" quat="1 1 0 0" size="0.04 0.02" />
+                  <site name="attachment_site" pos="0 0.1 0" quat="-1 1 0 0" />
+                  <body name="gripper_mount" pos="0 0.1 0" quat="-1 1 0 0">
+                    <inertial mass="0.35" pos="0 0 0.04" diaginertia="0.0005 0.0005 0.0004" />
+                    <geom name="gripper_flange_vis" type="cylinder" pos="0 0 0.008" size="0.034 0.008" rgba="0.18 0.20 0.24 1" contype="0" conaffinity="0" group="2" />
+                    <geom name="gripper_palm_vis" type="box" pos="0 0 0.028" size="0.048 0.022 0.020" rgba="0.15 0.17 0.20 1" contype="0" conaffinity="0" group="2" />
+                    <geom name="gripper_palm_trim" type="box" pos="0 0 0.048" size="0.050 0.016 0.004" rgba="0.48 0.65 0.78 1" contype="0" conaffinity="0" group="2" />
+                    <geom name="gripper_palm_col" type="box" pos="0 0 0.025" size="0.046 0.022 0.023" rgba="0.16 0.18 0.21 0" group="3" />
+                    <camera name="wrist_cam" pos="0.0 -0.065 0.025" xyaxes="1 0 0 0 -0.879 0.476" fovy="60" />
+                    <site name="tcp_site" pos="0 0 0.132" size="0.004" rgba="0.1 0.9 0.2 0.5" group="4" />
+                    <body name="left_finger" pos="0.008 0 0.050">
+                      <inertial mass="0.08" pos="0 0 0.045" diaginertia="0.00005 0.00005 0.00002" />
+                      <joint name="left_finger_joint" type="slide" axis="1 0 0" range="0.0 0.040" damping="1.5" armature="0.01" />
+                      <geom name="left_finger_arm" type="box" pos="0.006 0 0.038" size="0.006 0.012 0.042" rgba="0.24 0.27 0.31 1" condim="4" friction="1.4 0.02 0.002" solref="0.01 1" solimp="0.95 0.99 0.001" />
+                      <geom name="left_finger_pad" type="box" pos="0.001 0 0.082" size="0.004 0.013 0.018" rgba="0.88 0.36 0.18 1" condim="4" friction="1.6 0.02 0.002" solref="0.01 1" solimp="0.95 0.99 0.001" />
+                    </body>
+                    <body name="right_finger" pos="-0.008 0 0.050">
+                      <inertial mass="0.08" pos="0 0 0.045" diaginertia="0.00005 0.00005 0.00002" />
+                      <joint name="right_finger_joint" type="slide" axis="-1 0 0" range="0.0 0.040" damping="1.5" armature="0.01" />
+                      <geom name="right_finger_arm" type="box" pos="-0.006 0 0.038" size="0.006 0.012 0.042" rgba="0.24 0.27 0.31 1" condim="4" friction="1.4 0.02 0.002" solref="0.01 1" solimp="0.95 0.99 0.001" />
+                      <geom name="right_finger_pad" type="box" pos="-0.001 0 0.082" size="0.004 0.013 0.018" rgba="0.88 0.36 0.18 1" condim="4" friction="1.6 0.02 0.002" solref="0.01 1" solimp="0.95 0.99 0.001" />
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+    <light name="main_light" pos="0.35 -0.25 1.45" dir="-0.15 0.18 -1.0" diffuse="0.62 0.62 0.64" specular="0.22 0.22 0.24" directional="false" castshadow="true" />
+    <light name="fill_light" pos="-0.35 0.60 1.15" dir="0.35 -0.35 -0.85" diffuse="0.28 0.30 0.34" specular="0.08 0.08 0.10" directional="false" castshadow="false" />
+    <camera name="front_cam" pos="0.14 0.62 0.56" xyaxes="-0.92 -0.38 0.0 0.24 -0.58 0.78" fovy="46" />
+    <camera name="overview_cam" pos="0.95 0.68 0.66" xyaxes="-0.58 0.81 0.0 -0.45 -0.32 0.83" fovy="46" />
+    <geom name="floor" type="plane" pos="0 0 -0.75" size="2.5 2.5 0.1" material="floor_mat" />
+    <body name="table" pos="0.38 0.0 -0.025">
+      <geom name="table_top" type="box" size="0.58 0.52 0.025" material="table_mat" condim="4" friction="0.9 0.01 0.001" />
+    </body>
+    <body name="cabinet" pos="0.65 -0.14 0.0">
+      <geom name="cab_bottom" type="box" pos="0.008 0.0 0.005" size="0.107 0.110 0.005" material="cabinet_mat" />
+      <geom name="cab_top" type="box" pos="0.012 0.0 0.132" size="0.103 0.110 0.008" material="cabinet_mat" />
+      <geom name="cab_back" type="box" pos="0.107 0.0 0.068" size="0.008 0.110 0.062" material="cabinet_mat" />
+      <geom name="cab_left" type="box" pos="0.008 0.102 0.068" size="0.107 0.008 0.062" material="cabinet_mat" />
+      <geom name="cab_right" type="box" pos="0.008 -0.102 0.068" size="0.107 0.008 0.062" material="cabinet_mat" />
+      <body name="drawer" pos="0.0 0.0 0.012">
+        <inertial mass="0.45" pos="0.0 0.0 0.04" diaginertia="0.002 0.002 0.003" />
+        <joint name="drawer_slide" type="slide" axis="-1 0 0" range="0.0 0.165" damping="4.5" frictionloss="0.6" armature="0.02" />
+        <geom name="drawer_floor" type="box" pos="0.0 0.0 0.005" size="0.095 0.088 0.005" material="drawer_mat" condim="4" friction="1.0 0.01 0.001" />
+        <geom name="drawer_front" type="box" pos="-0.098 0.0 0.052" size="0.008 0.090 0.052" material="drawer_front_mat" condim="4" friction="0.8 0.01 0.001" />
+        <geom name="drawer_back" type="box" pos="0.090 0.0 0.044" size="0.006 0.088 0.040" material="drawer_mat" />
+        <geom name="drawer_left" type="box" pos="0.0 0.084 0.044" size="0.094 0.006 0.040" material="drawer_mat" />
+        <geom name="drawer_right" type="box" pos="0.0 -0.084 0.044" size="0.094 0.006 0.040" material="drawer_mat" />
+        <geom name="handle_post_l" type="box" pos="-0.124 0.036 0.066" size="0.020 0.006 0.006" material="handle_mat" />
+        <geom name="handle_post_r" type="box" pos="-0.124 -0.036 0.066" size="0.020 0.006 0.006" material="handle_mat" />
+        <geom name="drawer_handle" type="box" pos="-0.144 0.0 0.066" size="0.007 0.044 0.008" material="handle_mat" condim="4" friction="1.5 0.02 0.002" />
+        <site name="handle_site" pos="-0.144 0.0 0.066" size="0.004" rgba="1 0.8 0.1 0.5" group="4" />
+        <site name="drawer_center_site" pos="-0.010 0.0 0.045" size="0.005" rgba="0.2 0.8 1.0 0.5" group="4" />
+      </body>
+    </body>
+    <body name="red_cube" pos="0.38 0.10 0.022">
+      <freejoint name="red_cube_jnt" />
+      <inertial mass="0.09" pos="0 0 0" diaginertia="0.000027 0.000027 0.000027" />
+      <geom name="red_cube_geom" type="box" size="0.021 0.021 0.021" material="red_cube_mat" condim="4" friction="1.2 0.01 0.001" solref="0.01 1" solimp="0.95 0.99 0.001" />
+    </body>
+    <body name="blue_cube" pos="0.48 0.10 0.022">
+      <freejoint name="blue_cube_jnt" />
+      <inertial mass="0.09" pos="0 0 0" diaginertia="0.000027 0.000027 0.000027" />
+      <geom name="blue_cube_geom" type="box" size="0.021 0.021 0.021" material="blue_cube_mat" condim="4" friction="1.2 0.01 0.001" solref="0.01 1" solimp="0.95 0.99 0.001" />
+    </body>
+    <body name="green_cyl" pos="0.43 0.22 0.022">
+      <freejoint name="green_cyl_jnt" />
+      <inertial mass="0.085" pos="0 0 0" diaginertia="0.000025 0.000025 0.000025" />
+      <geom name="green_cyl_geom" type="cylinder" size="0.021 0.021" material="green_cyl_mat" condim="4" friction="1.25 0.01 0.001" solref="0.01 1" solimp="0.95 0.99 0.001" />
+    </body>
+  </worldbody>
+  <actuator>
+    <general class="size3" name="shoulder_pan" joint="shoulder_pan_joint" />
+    <general class="size3" name="shoulder_lift" joint="shoulder_lift_joint" />
+    <general class="size3_limited" name="elbow" joint="elbow_joint" />
+    <general class="size1" name="wrist_1" joint="wrist_1_joint" />
+    <general class="size1" name="wrist_2" joint="wrist_2_joint" />
+    <general class="size1" name="wrist_3" joint="wrist_3_joint" />
+    <position name="gripper_act" joint="left_finger_joint" ctrlrange="0.0 0.040" kp="120" kv="12" forcerange="-45 45" />
+  </actuator>
+  <visual>
+    <global offwidth="1280" offheight="960" />
+    <quality shadowsize="4096" offsamples="4" />
+    <headlight ambient="0.24 0.25 0.27" diffuse="0.26 0.26 0.28" specular="0.10 0.10 0.12" />
+    <rgba haze="0.18 0.24 0.32 1" />
+  </visual>
+  <equality>
+    <joint joint1="left_finger_joint" joint2="right_finger_joint" polycoef="0 1 0 0 0" />
+  </equality>
+</mujoco>

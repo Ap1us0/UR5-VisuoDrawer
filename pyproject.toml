@@ -1,0 +1,22 @@
+[project]
+name = "ur5-visuodrawer"
+version = "0.1.0"
+description = "UR5e MuJoCo visuomotor long-horizon drawer manipulation with native PyTorch ACT, Diffusion Policy, and visual/physical domain randomization."
+requires-python = ">=3.12"
+dependencies = [
+    "mujoco>=3.2.0",
+    "gymnasium>=1.0.0",
+    "numpy>=1.26.0",
+    "scipy>=1.13.0",
+    "torch>=2.5.0",
+    "torchvision>=0.20.0",
+    "imageio[ffmpeg]>=2.34.0",
+    "matplotlib>=3.9.0",
+    "pillow>=10.0.0",
+    "tqdm>=4.66.0",
+    "h5py>=3.11.0",
+    "pytest>=8.0.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

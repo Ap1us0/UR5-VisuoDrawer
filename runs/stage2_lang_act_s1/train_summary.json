@@ -1,0 +1,13 @@
+{
+  "method": "lang_act",
+  "device": "cuda:1",
+  "epochs": 50,
+  "batch_size": 64,
+  "seed": 1,
+  "train_samples": 33152,
+  "val_samples": 3690,
+  "best_val_loss": 0.024078213545525896,
+  "final_train_loss": 0.01908514376291034,
+  "final_val_loss": 0.024328285386657406,
+  "best_checkpoint": "runs\\stage2_lang_act_s1\\checkpoints\\best_ema.pt"
+}

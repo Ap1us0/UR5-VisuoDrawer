@@ -1,0 +1,215 @@
+{
+  "method": "act",
+  "camera_mode": "dual",
+  "domain_randomization": false,
+  "cam_jitter_m": 0.0,
+  "num_episodes": 20,
+  "opened_rate": 1.0,
+  "grasped_rate": 1.0,
+  "placed_rate": 1.0,
+  "closed_rate": 1.0,
+  "success_rate": 1.0,
+  "mean_steps": 205.3,
+  "episodes": [
+    {
+      "seed": 50000,
+      "steps": 208,
+      "opened": true,
+      "grasped": true,
+      "placed_in_drawer": true,
+      "closed": true,
+      "success": true,
+      "final_drawer_qpos": 0.0169
+    },
+    {
+      "seed": 50001,
+      "steps": 196,
+      "opened": true,
+      "grasped": true,
+      "placed_in_drawer": true,
+      "closed": true,
+      "success": true,
+      "final_drawer_qpos": 0.0167
+    },
+    {
+      "seed": 50002,
+      "steps": 208,
+      "opened": true,
+      "grasped": true,
+      "placed_in_drawer": true,
+      "closed": true,
+      "success": true,
+      "final_drawer_qpos": 0.0165
+    },
+    {
+      "seed": 50003,
+      "steps": 203,
+      "opened": true,
+      "grasped": true,
+      "placed_in_drawer": true,
+      "closed": true,
+      "success": true,
+      "final_drawer_qpos": 0.0181
+    },
+    {
+      "seed": 50004,
+      "steps": 198,
+      "opened": true,
+      "grasped": true,
+      "placed_in_drawer": true,
+      "closed": true,
+      "success": true,
+      "final_drawer_qpos": 0.0186
+    },
+    {
+      "seed": 50005,
+      "steps": 200,
+      "opened": true,
+      "grasped": true,
+      "placed_in_drawer": true,
+      "closed": true,
+      "success": true,
+      "final_drawer_qpos": 0.0166
+    },
+    {
+      "seed": 50006,
+      "steps": 215,
+      "opened": true,
+      "grasped": true,
+      "placed_in_drawer": true,
+      "closed": true,
+      "success": true,
+      "final_drawer_qpos": 0.0156
+    },
+    {
+      "seed": 50007,
+      "steps": 197,
+      "opened": true,
+      "grasped": true,
+      "placed_in_drawer": true,
+      "closed": true,
+      "success": true,
+      "final_drawer_qpos": 0.0194
+    },
+    {
+      "seed": 50008,
+      "steps": 198,
+      "opened": true,
+      "grasped": true,
+      "placed_in_drawer": true,
+      "closed": true,
+      "success": true,
+      "final_drawer_qpos": 0.017
+    },
+    {
+      "seed": 50009,
+      "steps": 215,
+      "opened": true,
+      "grasped": true,
+      "placed_in_drawer": true,
+      "closed": true,
+      "success": true,
+      "final_drawer_qpos": 0.0166
+    },
+    {
+      "seed": 50010,
+      "steps": 207,
+      "opened": true,
+      "grasped": true,
+      "placed_in_drawer": true,
+      "closed": true,
+      "success": true,
+      "final_drawer_qpos": 0.0166
+    },
+    {
+      "seed": 50011,
+      "steps": 207,
+      "opened": true,
+      "grasped": true,
+      "placed_in_drawer": true,
+      "closed": true,
+      "success": true,
+      "final_drawer_qpos": 0.0184
+    },
+    {
+      "seed": 50012,
+      "steps": 213,
+      "opened": true,
+      "grasped": true,
+      "placed_in_drawer": true,
+      "closed": true,
+      "success": true,
+      "final_drawer_qpos": 0.0158
+    },
+    {
+      "seed": 50013,
+      "steps": 205,
+      "opened": true,
+      "grasped": true,
+      "placed_in_drawer": true,
+      "closed": true,
+      "success": true,
+      "final_drawer_qpos": 0.0181
+    },
+    {
+      "seed": 50014,
+      "steps": 204,
+      "opened": true,
+      "grasped": true,
+      "placed_in_drawer": true,
+      "closed": true,
+      "success": true,
+      "final_drawer_qpos": 0.017
+    },
+    {
+      "seed": 50015,
+      "steps": 199,
+      "opened": true,
+      "grasped": true,
+      "placed_in_drawer": true,
+      "closed": true,
+      "success": true,
+      "final_drawer_qpos": 0.0186
+    },
+    {
+      "seed": 50016,
+      "steps": 212,
+      "opened": true,
+      "grasped": true,
+      "placed_in_drawer": true,
+      "closed": true,
+      "success": true,
+      "final_drawer_qpos": 0.0168
+    },
+    {
+      "seed": 50017,
+      "steps": 206,
+      "opened": true,
+      "grasped": true,
+      "placed_in_drawer": true,
+      "closed": true,
+      "success": true,
+      "final_drawer_qpos": 0.0153
+    },
+    {
+      "seed": 50018,
+      "steps": 203,
+      "opened": true,
+      "grasped": true,
+      "placed_in_drawer": true,
+      "closed": true,
+      "success": true,
+      "final_drawer_qpos": 0.0196
+    },
+    {
+      "seed": 50019,
+      "steps": 212,
+      "opened": true,
+      "grasped": true,
+      "placed_in_drawer": true,
+      "closed": true,
+      "success": true,
+      "final_drawer_qpos": 0.0171
+    }
+  ]
+}
